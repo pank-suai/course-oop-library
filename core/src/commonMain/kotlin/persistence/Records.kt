@@ -104,4 +104,5 @@ data class ClearAllCounts(
     val readers: Int,
     val librarians: Int,
     val branches: Int,
+    val terms: Int = 0,
 )

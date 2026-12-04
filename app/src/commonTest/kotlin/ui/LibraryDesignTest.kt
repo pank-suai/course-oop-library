@@ -15,7 +15,7 @@ class LibraryDesignTest {
     @Test
     fun `navigation exposes all four Russian sections`() {
         assertEquals(
-            listOf("Читатели", "Издания", "Выдачи", "Настройки"),
+            listOf("Читатели", "Издания", "Выдачи", "Настройки", "Справочники"),
             LibraryDesign.navigationLabels,
         )
     }

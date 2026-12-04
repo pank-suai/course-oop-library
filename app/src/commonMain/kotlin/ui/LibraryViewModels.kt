@@ -1,6 +1,7 @@
 package ui
 
 import domain.Book
+import domain.DefaultLoanPolicy
 import domain.BookCover
 import domain.IdGenerator
 import domain.LibraryBranch
@@ -230,7 +231,14 @@ class LoansViewModel(
 
     fun discardEditorError() = actionOperation.discardEditorError()
 
-    fun issue(reader: Reader?, publication: Publication?) {
+    fun today() = formatLoanDate(currentTimeMillis())
+    private fun issueTime(date:String): Long {
+        val now=currentTimeMillis();val start=parseLoanDay(date) ?: error("Введите дату в формате дд.мм.гггг")
+        require(start<=now) { "Дата выдачи не может быть в будущем" }
+        return if(formatLoanDate(now)==formatLoanDate(start)) now else start + 12 * 3_600_000L
+    }
+    fun previewDue(publication:Publication, date:String): String? = runCatching { formatLoanDate(DefaultLoanPolicy().dueAt(issueTime(date),publication)) }.getOrNull()
+    fun issue(reader: Reader?, publication: Publication?, date:String = today()) {
         if (reader == null || publication == null) {
             actionOperation.reject("Выберите читателя по имени и издание по названию")
             return
@@ -238,9 +246,7 @@ class LoansViewModel(
         actionOperation.submit {
             val librarian = librariansRepository.librarians.first().firstOrNull()
                 ?: error("Зарегистрируйте библиотекаря перед выдачей")
-            @OptIn(kotlin.time.ExperimentalTime::class)
-            val now = kotlin.time.Clock.System.now().toEpochMilliseconds()
-            service.issueLoan(reader.id, publication.id, librarian.id, now)
+            service.issueLoan(reader.id, publication.id, librarian.id, issueTime(date))
         }
     }
 

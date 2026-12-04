@@ -47,8 +47,13 @@ class TestDataInteractionTest {
         assertEquals(3, first.size)
         assertTrue(first.all { it is Book && !it.isbn.isNullOrBlank() && it.availableCopies == it.totalCopies })
         assertTrue(container.repositories.readers.readersOnce().isEmpty())
-        for (book in first) compose.onNodeWithContentDescription("Обложка: ${book.title}").assertExists()
         snapshot("publications-with-covers")
+        for (book in first) {
+            val cover = hasContentDescription("Обложка: ${book.title}")
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(cover)
+            compose.onNode(cover).assertIsDisplayed()
+        }
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
         compose.onNodeWithText("Тестовые книги").performClick()
         compose.waitUntil(5_000) { runBlocking { container.repositories.publications.publicationsOnce().size == 6 } }
         val all = container.repositories.publications.publicationsOnce()

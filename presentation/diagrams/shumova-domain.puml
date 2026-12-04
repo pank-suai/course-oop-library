@@ -1,0 +1,20 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam backgroundColor transparent
+skinparam defaultFontName Arial
+skinparam defaultFontSize 23
+skinparam rectangleBackgroundColor #EAF4FD
+skinparam rectangleBorderColor #126BAB
+rectangle "Читатель" as R
+rectangle "Выдача" as L
+rectangle "Книга / журнал" as P
+rectangle "Библиотекарь" as B
+rectangle "Филиал" as F
+rectangle "Жанр, язык,\nсерия и полка" as C
+R -right-> L
+L -right-> P
+B -up-> L : оформляет
+P -down-> F
+P -up-> C
+@enduml

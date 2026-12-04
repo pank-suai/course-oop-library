@@ -127,7 +127,11 @@ class RoomLoanRepository(private val dao: LibraryDao) : LoanRepository {
     override val loans: Flow<List<Loan>> = kotlinx.coroutines.flow.flow {
         dao.markOverdueLoans(kotlin.time.Clock.System.now().toEpochMilliseconds())
         emitAll(dao.observeLoans())
-    }.map { records -> records.map { loanRecordToDomain(it) } }
+    }.map { records ->
+        val now=kotlin.time.Clock.System.now().toEpochMilliseconds()
+        records.map { r -> val loan=loanRecordToDomain(r)
+            if(loan.state==LoanState.Active && loan.dueAt<now) loan.copy(state=LoanState.Overdue) else loan }
+    }
 
     @OptIn(kotlin.time.ExperimentalTime::class)
     override suspend fun findById(id: String): Loan? {
@@ -166,7 +170,7 @@ class RoomRepositoryBundle(val database: LibraryDatabase) : LibraryRepositoryBun
     )
 
     override suspend fun clearAll(): ClearAllResult = dao.clearAllData().let {
-        ClearAllResult(it.loans, it.publications, it.readers, it.librarians, it.branches)
+        ClearAllResult(it.loans, it.publications, it.readers, it.librarians, it.branches, it.terms)
     }
 
     /** Compatibility entry point for persistence-focused rollback tests. */

@@ -10,6 +10,21 @@
 
 #raw(read("../app/src/commonMain/kotlin/di/ApplicationContainer.kt"), lang: "kotlin", block: true)
 
+#v(12pt)
+#block(sticky: true)[#text("app/src/commonMain/kotlin/ui/CataloguePrint.kt")]
+#raw(read("../app/src/commonMain/kotlin/ui/CataloguePrint.kt"), lang: "kotlin", block: true)
+
+#v(12pt)
+#block(sticky: true)[#text("app/src/commonMain/kotlin/ui/CatalogueViews.kt")]
+
+#raw(read("../app/src/commonMain/kotlin/ui/CatalogueViews.kt"), lang: "kotlin", block: true)
+
+
+#v(12pt)
+#block(sticky: true)[#text("app/src/commonMain/kotlin/ui/DirectoryPane.kt")]
+
+#raw(read("../app/src/commonMain/kotlin/ui/DirectoryPane.kt"), lang: "kotlin", block: true)
+
 
 #v(12pt)
 #block(sticky: true)[#text("app/src/commonMain/kotlin/ui/LibraryIcons.kt")]
@@ -82,6 +97,9 @@
 
 #raw(read("../app/src/jvmMain/kotlin/ui/BookCoverFileJvm.kt"), lang: "kotlin", block: true)
 
+#v(12pt)
+#block(sticky: true)[#text("app/src/jvmMain/kotlin/ui/CataloguePrintJvm.kt")]
+#raw(read("../app/src/jvmMain/kotlin/ui/CataloguePrintJvm.kt"), lang: "kotlin", block: true)
 
 #v(12pt)
 #block(sticky: true)[#text("app/src/jvmMain/kotlin/ui/LoanDatesJvm.kt")]
@@ -93,6 +111,12 @@
 #block(sticky: true)[#text("core/src/commonMain/kotlin/application/RoomLibraryService.kt")]
 
 #raw(read("../core/src/commonMain/kotlin/application/RoomLibraryService.kt"), lang: "kotlin", block: true)
+
+
+#v(12pt)
+#block(sticky: true)[#text("core/src/commonMain/kotlin/domain/CatalogueTerms.kt")]
+
+#raw(read("../core/src/commonMain/kotlin/domain/CatalogueTerms.kt"), lang: "kotlin", block: true)
 
 
 #v(12pt)
@@ -126,6 +150,12 @@
 
 
 #v(12pt)
+#block(sticky: true)[#text("core/src/commonMain/kotlin/persistence/CatalogueDirectory.kt")]
+
+#raw(read("../core/src/commonMain/kotlin/persistence/CatalogueDirectory.kt"), lang: "kotlin", block: true)
+
+
+#v(12pt)
 #block(sticky: true)[#text("core/src/commonMain/kotlin/persistence/Database.kt")]
 
 #raw(read("../core/src/commonMain/kotlin/persistence/Database.kt"), lang: "kotlin", block: true)
@@ -156,6 +186,7 @@
 
 
 #v(12pt)
-#block(sticky: true)[#text("core/src/jvmMain/kotlin/persistence/DatabaseJvm.kt")]
-
-#raw(read("../core/src/jvmMain/kotlin/persistence/DatabaseJvm.kt"), lang: "kotlin", block: true)
+#block(breakable: false)[
+  #text("core/src/jvmMain/kotlin/persistence/DatabaseJvm.kt")
+  #raw(read("../core/src/jvmMain/kotlin/persistence/DatabaseJvm.kt"), lang: "kotlin", block: true)
+]

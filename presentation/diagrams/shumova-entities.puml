@@ -1,0 +1,33 @@
+@startuml
+top to bottom direction
+skinparam shadowing false
+skinparam backgroundColor transparent
+skinparam defaultFontName Arial
+skinparam defaultFontSize 22
+skinparam classAttributeIconSize 0
+skinparam nodesep 35
+skinparam ranksep 47
+hide empty members
+interface Person
+interface Publication
+class Reader {
+ +fullName: String
+}
+class Librarian
+class Loan {
+ +issuedAt: Long
+ +dueAt: Long
+ +state: LoanState
+}
+class Book
+class Periodical
+class LibraryBranch
+Person <|.. Reader
+Person <|.. Librarian
+Publication <|.. Book
+Publication <|.. Periodical
+Reader "1" -down-- "0..*" Loan
+Librarian -down-- Loan
+Publication "1" -down-- "0..*" Loan
+LibraryBranch "1" -down- "0..*" Publication
+@enduml

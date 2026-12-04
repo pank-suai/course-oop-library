@@ -17,7 +17,7 @@ skinparam NoteBackgroundColor #FFF5DF
 skinparam NoteBorderColor #B87517
 hide methods
 
-title Схема Room / SQLite
+title Основные таблицы библиотечного учёта
 
 entity readers {
   * id: TEXT <<PK>>

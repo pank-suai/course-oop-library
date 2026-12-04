@@ -12,6 +12,7 @@ class ApplicationContainer(
     private val closeables = LinkedHashSet<AutoCloseable>()
     private var closed = false
     val repositories: RoomRepositoryBundle = RoomRepositoryBundle(database)
+    val directory = persistence.CatalogueDirectory(database.directoryDao())
     val service: RoomLibraryService = RoomLibraryService(repositories)
 
     fun register(closeable: AutoCloseable) {

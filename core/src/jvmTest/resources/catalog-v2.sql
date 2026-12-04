@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS `readers` (`id` TEXT NOT NULL, `fullName` TEXT NOT NULL, `birthYear` INTEGER NOT NULL, `address` TEXT NOT NULL, `organization` TEXT NOT NULL, PRIMARY KEY(`id`));
+CREATE TABLE IF NOT EXISTS `librarians` (`id` TEXT NOT NULL, `fullName` TEXT NOT NULL, `position` TEXT NOT NULL, `branchId` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`branchId`) REFERENCES `branches`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT );
+CREATE INDEX IF NOT EXISTS `index_librarians_branchId` ON `librarians` (`branchId`);
+CREATE TABLE IF NOT EXISTS `branches` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `address` TEXT NOT NULL, PRIMARY KEY(`id`));
+CREATE TABLE IF NOT EXISTS `publications` (`id` TEXT NOT NULL, `kind` TEXT NOT NULL, `title` TEXT NOT NULL, `authors` TEXT NOT NULL, `publisher` TEXT NOT NULL, `publicationYear` INTEGER NOT NULL, `isbn` TEXT, `issueNumber` INTEGER, `totalCopies` INTEGER NOT NULL, `availableCopies` INTEGER NOT NULL, `branchId` TEXT NOT NULL, `coverImage` BLOB, PRIMARY KEY(`id`), FOREIGN KEY(`branchId`) REFERENCES `branches`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT );
+CREATE INDEX IF NOT EXISTS `index_publications_branchId` ON `publications` (`branchId`);
+CREATE TABLE IF NOT EXISTS `loans` (`id` TEXT NOT NULL, `readerId` TEXT NOT NULL, `publicationId` TEXT NOT NULL, `librarianId` TEXT NOT NULL, `issuedAt` INTEGER NOT NULL, `dueAt` INTEGER NOT NULL, `returnedAt` INTEGER, `status` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`readerId`) REFERENCES `readers`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`publicationId`) REFERENCES `publications`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`librarianId`) REFERENCES `librarians`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT );
+CREATE INDEX IF NOT EXISTS `index_loans_readerId` ON `loans` (`readerId`);
+CREATE INDEX IF NOT EXISTS `index_loans_publicationId` ON `loans` (`publicationId`);
+CREATE INDEX IF NOT EXISTS `index_loans_librarianId` ON `loans` (`librarianId`);
+CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT);
+INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '679c499a124fc6749200ede3d5a792f0');
+INSERT INTO branches VALUES ('branch','Филиал','Адрес');
+PRAGMA user_version=2;

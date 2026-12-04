@@ -80,8 +80,9 @@ fun App(container: ApplicationContainer) {
                 Surface(Modifier.weight(1f).fillMaxHeight(), shape = RoundedCornerShape(24.dp), color = LibraryDesign.surface) {
                     when (tab) {
                         0 -> ReadersPane(readers, testData, pagePadding, narrow)
-                        1 -> PublicationsPane(publications, testData, pagePadding, narrow)
+                        1 -> PublicationsPane(publications, testData, pagePadding, narrow, container.directory)
                         2 -> LoansPane(loans, allReaders, allPublications, pagePadding, narrow)
+                        4 -> DirectoryPane(container.directory, allPublications, pagePadding)
                         else -> SettingsPane(administration, pagePadding)
                     }
                 }
@@ -92,7 +93,7 @@ fun App(container: ApplicationContainer) {
 
 @Composable
 private fun LibraryNavigation(selected: Int, width: Dp, onSelected: (Int) -> Unit) {
-    val icons = listOf(LibraryIcon.Group, LibraryIcon.MenuBook, LibraryIcon.SwapHoriz, LibraryIcon.Settings)
+    val icons = listOf(LibraryIcon.Group, LibraryIcon.MenuBook, LibraryIcon.SwapHoriz, LibraryIcon.Settings, LibraryIcon.AccountTree)
     Surface(Modifier.width(width).fillMaxHeight(), shape = RoundedCornerShape(24.dp), color = LibraryDesign.surface) {
         Column(Modifier.padding(16.dp)) {
             Row(Modifier.padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically,
@@ -151,7 +152,7 @@ private fun HeaderText(title: String, subtitle: String) {
 }
 
 @Composable
-private fun Catalogue(padding: Dp, content: LazyListScope.() -> Unit) {
+internal fun Catalogue(padding: Dp, content: LazyListScope.() -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(padding),
         verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
 }
@@ -165,6 +166,10 @@ private fun ReadersPane(vm: ReadersViewModel, testData: TestDataViewModel, paddi
     val query by vm.query.collectAsState()
     var editor by remember { mutableStateOf(false) }
     var deleted by remember { mutableStateOf<Reader?>(null) }
+    var table by remember {mutableStateOf(false)};var expanded by remember {mutableStateOf(false)};var org by remember {mutableStateOf("")};var address by remember {mutableStateOf("")}
+    val visible=state.items.filter {it.organization.contains(org.trim(),true) && it.address.contains(address.trim(),true)};val filtered=org.isNotBlank() || address.isNotBlank()
+    val widths=listOf(190,90,175,190);val scroll=rememberScrollState()
+    val printer = rememberCataloguePrinter()
     Catalogue(padding) {
         item {
             PaneHeader("Читатели", "Регистрация и поиск читателей") {
@@ -178,6 +183,10 @@ private fun ReadersPane(vm: ReadersViewModel, testData: TestDataViewModel, paddi
             }
         }
         item { SearchField(query, vm::setSearchQuery, "Поиск по имени") }
+        printer.error?.let { error -> item { Notice(error, error = true) } }
+        item { ListTools(table, { table = it }, expanded, { expanded = !expanded }, filtered,
+            visible.isNotEmpty() && !state.isLoading && !printer.busy) { printer.submit(readersPrint(visible)) } }
+        if(expanded) item {Column {Field("Организация",org,{org=it}); Field("Адрес",address,{address=it});SecondaryButton("Сбросить фильтры",filtered){org="";address=""}}}
         if (testState.error != null) item { Notice("Не удалось добавить тестовые данные", error = true) }
         testMessage?.takeIf { it.kind == "readers" }?.let { message -> item { Notice(message.text) } }
         val error = state.error
@@ -189,8 +198,13 @@ private fun ReadersPane(vm: ReadersViewModel, testData: TestDataViewModel, paddi
                 if (query.isNotBlank()) ({ vm.setSearchQuery("") }) else null)
         }
         if (!state.isLoading && state.items.isNotEmpty()) {
-            item { ListHeading("Читатели", state.items.size, query.isNotBlank()) }
-            items(state.items, key = { it.id }) { reader ->
+            item { ListHeading("Читатели", visible.size, query.isNotBlank() || filtered) }
+            if(visible.isEmpty()) item {Notice("Нет читателей по выбранным фильтрам")}
+            if(table) item {GridLine(listOf("Читатель","Год рождения","Организация","Адрес"),widths,scroll,true){Text("Действие")}}
+            items(visible, key = { it.id }) { reader ->
+                if(table) GridLine(listOf(reader.fullName,reader.birthYear.toString(),reader.organization,reader.address),widths,scroll) {
+                    QuietAction("Удалить","Удалить читателя ${reader.fullName}",LibraryIcon.Delete){deleted=reader}
+                } else
                 RecordRow {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(reader.fullName, style = MaterialTheme.typography.titleMedium)
@@ -233,7 +247,7 @@ private fun ReaderEditor(vm: ReadersViewModel, save: SaveUiState, narrow: Boolea
 }
 
 @Composable
-private fun PublicationsPane(vm: PublicationsViewModel, testData: TestDataViewModel, padding: Dp, narrow: Boolean) {
+private fun PublicationsPane(vm: PublicationsViewModel, testData: TestDataViewModel, padding: Dp, narrow: Boolean, directory: persistence.CatalogueDirectory) {
     val testState = testData.state.collectAsState().value
     val testMessage = testData.message.collectAsState().value
     val state by vm.state.collectAsState()
@@ -243,6 +257,12 @@ private fun PublicationsPane(vm: PublicationsViewModel, testData: TestDataViewMo
     var editor by remember { mutableStateOf(false) }
     var deleted by remember { mutableStateOf<Publication?>(null) }
     var selected by remember { mutableStateOf<Publication?>(null) }
+    var filters by remember { mutableStateOf(PublicationFilters()) }; var expanded by remember { mutableStateOf(false) }; var table by remember {mutableStateOf(false)}
+    var directoryError by remember { mutableStateOf(false) }
+    val terms by remember(directory) { directory.terms.catch { directoryError=true } }.collectAsState(emptyList());val links by remember(directory) {directory.links.catch {directoryError=true}}.collectAsState(emptyList())
+    val visible=state.items.filter {filters.matches(it,links)}; val scroll=rememberScrollState();val widths=listOf(175,130,100,60,95)
+    val printer = rememberCataloguePrinter()
+
     Catalogue(padding) {
         item {
             PaneHeader("Издания", "Книги и периодика в библиотечном фонде") {
@@ -256,6 +276,13 @@ private fun PublicationsPane(vm: PublicationsViewModel, testData: TestDataViewMo
             }
         }
         item { SearchField(query, vm::setSearchQuery, "Поиск по названию или автору") }
+        printer.error?.let { error -> item { Notice(error, error = true) } }
+        item { ListTools(table, { table = it }, expanded, { expanded = !expanded }, filters != PublicationFilters(),
+            visible.isNotEmpty() && !state.isLoading && !printer.busy) { printer.submit(publicationsPrint(visible)) } }
+        if(expanded) item { CatalogFilterFields(filters,{filters=it},branches.items,terms) }
+        if(directoryError) item { Notice("Не удалось загрузить справочники",error=true) }
+        if(state.items.isNotEmpty() && visible.isEmpty()) item {Notice("Нет изданий по выбранным фильтрам")}
+
         if (testState.error != null) item { Notice("Не удалось добавить тестовые данные", error = true) }
         testMessage?.takeIf { it.kind == "books" }?.let { message -> item { Notice(message.text) } }
         val error = state.error ?: branches.error
@@ -267,8 +294,14 @@ private fun PublicationsPane(vm: PublicationsViewModel, testData: TestDataViewMo
                 if (query.isNotBlank()) ({ vm.setSearchQuery("") }) else null)
         }
         if (!state.isLoading && state.items.isNotEmpty()) {
-            item { ListHeading("Каталог", state.items.size, query.isNotBlank()) }
-            items(state.items, key = { it.id }) { publication ->
+            item { ListHeading("Каталог", visible.size, query.isNotBlank() || filters!=PublicationFilters()) }
+            if(table) item {GridLine(listOf("Название","Автор","Вид","Год","Свободно"),widths,scroll,true){Text("Действия")}}
+            items(visible, key = { it.id }) { publication ->
+                if(table) GridLine(listOf(publication.title,publication.authors,if(publication is Book) "Книга" else "Периодика",publication.publicationYear.toString(),"${publication.availableCopies} / ${publication.totalCopies}"),widths,scroll) { Column {
+                    QuietAction("Изменить","Редактировать: ${publication.title}",LibraryIcon.Edit,!save.isSaving){vm.discardEditorError();selected=publication;editor=true}
+                    QuietAction("Удалить","Удалить издание ${publication.title}",LibraryIcon.Delete){deleted=publication}
+                    SecondaryButton("Печать карточки", !printer.busy) { printer.submit(publicationsPrint(listOf(publication), "Карточка издания")) }
+                } } else
                 RecordRow {
                     PublicationCover(publication)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -294,6 +327,7 @@ private fun PublicationsPane(vm: PublicationsViewModel, testData: TestDataViewMo
                             editor = true
                         }
                         QuietAction("Удалить", "Удалить издание ${publication.title}", LibraryIcon.Delete) { deleted = publication }
+                        SecondaryButton("Печать карточки", !printer.busy) { printer.submit(publicationsPrint(listOf(publication), "Карточка издания")) }
                     }
                 }
             }
@@ -402,6 +436,13 @@ private fun LoansPane(vm: LoansViewModel, readers: List<Reader>, publications: L
     val state by vm.state.collectAsState()
     val action by vm.actionState.collectAsState()
     var editor by remember { mutableStateOf(false) }
+    var table by remember {mutableStateOf(false)};var expanded by remember {mutableStateOf(false)}
+    var status by remember {mutableStateOf("")};var readerFilter by remember {mutableStateOf("")};var start by remember {mutableStateOf("")};var end by remember {mutableStateOf("")}
+    val from=parseLoanDay(start);val to=parseLoanDay(end);val invalid=(start.isNotBlank() && from==null)||(end.isNotBlank() && to==null)||(from!=null && to!=null && from>to)
+    val filtered=status.isNotEmpty() || readerFilter.isNotBlank() || start.isNotBlank() || end.isNotBlank()
+    val visible=state.items.filter {row->val day=parseLoanDay(formatLoanDate(row.loan.issuedAt));!invalid && (status.isEmpty() || row.loan.state.status==status) && row.readerName.contains(readerFilter.trim(),true) && (from==null || day!=null && day>=from) && (to==null || day!=null && day<=to)}
+    val scroll=rememberScrollState();val widths=listOf(160,130,110,110,110,104)
+    val printer = rememberCataloguePrinter()
     Catalogue(padding) {
         item {
             PaneHeader("Выдачи", "Выдача, возврат и история пользования") {
@@ -411,36 +452,73 @@ private fun LoansPane(vm: LoansViewModel, readers: List<Reader>, publications: L
                 }
             }
         }
+        item { ListTools(table, { table = it }, expanded, { expanded = !expanded }, filtered,
+            visible.isNotEmpty() && !state.isLoading && !printer.busy) { printer.submit(loansPrint(visible)) } }
+        if(expanded) item {Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
+            FilterChoice("Статус",status,listOf("ACTIVE" to "На руках","OVERDUE" to "Просрочено","RETURNED" to "Возвращено")){status=it}
+            Field("Имя читателя",readerFilter,{readerFilter=it});Field("Выдано с (дд.мм.гггг)",start,{start=it});Field("Выдано по (дд.мм.гггг)",end,{end=it})
+            SecondaryButton("Сбросить фильтры",filtered){status="";readerFilter="";start="";end=""}
+        }}
+        if(invalid) item {Notice("Проверьте даты и порядок границ периода",error=true)}
+
+        printer.error?.let { error -> item { Notice(error, error = true) } }
         val error = state.error
         if (error != null && !editor) item { Notice(error, error = true) }
         if (state.isLoading) item { Notice("Загружаем выдачи", loading = true) }
         else if (state.items.isEmpty() && error == null) item { EmptyState("Выдач пока нет", "Выберите читателя и доступное издание, чтобы оформить первую выдачу.") }
         if (!state.isLoading && state.items.isNotEmpty()) {
-            item { ListHeading("История выдач", state.items.size) }
-            items(state.items, key = { it.loan.id }) { row ->
+            item { ListHeading("История выдач", visible.size,filtered) }
+            if(visible.isEmpty() && !invalid) item { Notice("Нет выдач по выбранным фильтрам") }
+            if(table) item {GridLine(listOf("Издание","Читатель","Дата выдачи","Вернуть до","Возвращено","Статус"),widths,scroll,true){Text("Действие")}}
+            items(visible, key = { it.loan.id }) { row ->
+                val returned=(row.loan.state as? LoanState.Returned)?.let {formatLoanDate(it.returnedAt)}
+                if(table) GridLine(listOf(row.publicationTitle,row.readerName,formatLoanDate(row.loan.issuedAt),formatLoanDate(row.loan.dueAt),returned ?: "—",when(row.loan.state){LoanState.Active->"На руках";LoanState.Overdue->"Просрочено";is LoanState.Returned->"Возвращено"}),widths,scroll) {
+                    Column {
+                        SecondaryButton("Вернуть",returned==null && !action.isSaving){vm.returnLoan(row.loan)}
+                        SecondaryButton("Печать выдачи", !printer.busy) { printer.submit(loansPrint(listOf(row), "Карточка выдачи")) }
+                    }
+                } else
                 RecordRow {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(row.publicationTitle, style = MaterialTheme.typography.titleMedium)
                         Text(row.readerName, style = MaterialTheme.typography.bodySmall, color = LibraryDesign.secondaryText)
+                        Text("Выдано ${formatLoanDate(row.loan.issuedAt)}", style=MaterialTheme.typography.bodySmall)
+                        returned?.let {Text("Дата возврата: $it",style=MaterialTheme.typography.bodySmall)}
                         Text("Вернуть до ${formatLoanDate(row.loan.dueAt)}", style = MaterialTheme.typography.bodySmall, color = LibraryDesign.secondaryText)
                         LoanBadge(row.loan.state)
                     }
-                    SecondaryButton("Вернуть", enabled = row.loan.state !is LoanState.Returned && !action.isSaving) { vm.returnLoan(row.loan) }
+                    Column {
+                        SecondaryButton("Вернуть", enabled = row.loan.state !is LoanState.Returned && !action.isSaving) { vm.returnLoan(row.loan) }
+                        SecondaryButton("Печать выдачи", !printer.busy) { printer.submit(loansPrint(listOf(row), "Карточка выдачи")) }
+                    }
                 }
             }
         }
     }
-    if (editor) LoanEditor(vm, action, readers, publications, narrow) {
+    if (editor) LoanEditor(vm, action, readers, publications, state.items.map { it.loan }) {
         vm.discardEditorError()
         editor = false
     }
 }
 
 @Composable
-private fun LoanEditor(vm: LoansViewModel, action: SaveUiState, readers: List<Reader>, publications: List<Publication>, narrow: Boolean, onDismiss: () -> Unit) {
+private fun LoanEditor(vm: LoansViewModel, action: SaveUiState, readers: List<Reader>, publications: List<Publication>, loans: List<Loan>, onDismiss: () -> Unit) {
     var readerId by remember { mutableStateOf<String?>(null) }
     var publicationId by remember { mutableStateOf<String?>(null) }
+    var readerQuery by remember { mutableStateOf("") }
+    var publicationQuery by remember { mutableStateOf("") }
+    var date by remember { mutableStateOf(vm.today()) }
     val available = publications.filter { it.availableCopies > 0 }
+    val readerTerm = readerQuery.trim()
+    val publicationTerm = publicationQuery.trim()
+    val matchingReaders = readers.filter {
+        it.fullName.contains(readerTerm, ignoreCase = true) || it.organization.contains(readerTerm, ignoreCase = true)
+    }
+    val isbnTerm = compactIsbn(publicationTerm)
+    val matchingPublications = available.filter {
+        it.title.contains(publicationTerm, ignoreCase = true) || it.authors.contains(publicationTerm, ignoreCase = true) ||
+            (isbnTerm.isNotEmpty() && (it as? Book)?.isbn?.let { isbn -> compactIsbn(isbn).contains(isbnTerm, ignoreCase = true) } == true)
+    }
     val validReaderId = resolveAvailableSelection(readerId, readers.mapTo(mutableSetOf()) { it.id })
     val validPublicationId = resolveAvailableSelection(publicationId, available.mapTo(mutableSetOf()) { it.id })
     val reader = readers.firstOrNull { it.id == validReaderId }
@@ -451,17 +529,28 @@ private fun LoanEditor(vm: LoansViewModel, action: SaveUiState, readers: List<Re
     LaunchedEffect(action.revision) { if (action.revision > revision) onDismiss() }
     EditorDialog("Новая выдача", "Выберите читателя и доступное издание", action.isSaving, action.error, onDismiss,
         saveLabel = "Выдать", saveEnabled = reader != null && publication != null && !action.isSaving,
-        onSave = { vm.issue(reader, publication) }) {
-        ChoiceField("Читатель", reader?.fullName, readers.map { it.id to it.fullName }, !action.isSaving) { readerId = it }
-        ChoiceField("Издание", publication?.title, available.map { it.id to it.title }, !action.isSaving) { publicationId = it }
+        onSave = { vm.issue(reader, publication, date) }) {
+        Field("Поиск читателя", readerQuery, { readerQuery = it }, enabled = !action.isSaving)
+        ChoiceField("Читатель", reader?.fullName, matchingReaders.map { it.id to it.fullName }, !action.isSaving) { readerId = it }
         if (readers.isEmpty()) Notice("Сначала зарегистрируйте читателя.")
+        else if (matchingReaders.isEmpty()) Notice("Читатели не найдены")
+        reader?.let { chosen ->
+            val current = loans.filter { it.readerId == chosen.id && it.state !is LoanState.Returned }
+            Text("На руках: ${current.size} · Просрочено: ${current.count { it.state is LoanState.Overdue }}",
+                style = MaterialTheme.typography.bodySmall)
+        }
+        Field("Поиск издания", publicationQuery, { publicationQuery = it }, enabled = !action.isSaving)
+        ChoiceField("Издание", publication?.title, matchingPublications.map { it.id to it.title }, !action.isSaving) { publicationId = it }
         if (available.isEmpty()) Notice("Нет свободных экземпляров. Добавьте издание или оформите возврат.")
+        else if (matchingPublications.isEmpty()) Notice("Доступные издания не найдены")
         if (publication != null) Text("Свободных экземпляров: ${publication.availableCopies}", style = MaterialTheme.typography.bodySmall,
             color = LibraryDesign.secondaryText)
-        Text("Срок возврата определяется правилами библиотеки. Идентификаторы вводить не нужно.",
-            style = MaterialTheme.typography.bodySmall, color = LibraryDesign.secondaryText)
+        Field("Дата выдачи (дд.мм.гггг)",date,{date=it},enabled=!action.isSaving)
+        publication?.let { vm.previewDue(it,date) }?.let { Text("Вернуть до $it",style=MaterialTheme.typography.bodyMedium) }
     }
 }
+
+private fun compactIsbn(value: String) = value.filterNot { it.isWhitespace() || it in "-‐‑–—" }
 
 @Composable
 private fun LoanBadge(state: LoanState) {
@@ -554,7 +643,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, label: String)
 }
 
 @Composable
-private fun Field(label: String, value: String, onValue: (String) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+internal fun Field(label: String, value: String, onValue: (String) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     OutlinedTextField(value, onValue, modifier.fillMaxWidth().semantics { contentDescription = label }, enabled = enabled, label = { Text(label) }, singleLine = true,
         shape = RoundedCornerShape(12.dp))
 }
@@ -570,7 +659,7 @@ private fun FieldsRow(narrow: Boolean, content: @Composable RowScope.() -> Unit)
 }
 
 @Composable
-private fun ChoiceField(label: String, selected: String?, options: List<Pair<String, String>>, enabled: Boolean = true, onSelected: (String) -> Unit) {
+internal fun ChoiceField(label: String, selected: String?, options: List<Pair<String, String>>, enabled: Boolean = true, onSelected: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = LibraryDesign.secondaryText)
@@ -620,7 +709,7 @@ private fun EditorDialog(title: String, subtitle: String, busy: Boolean, error: 
 }
 
 @Composable
-private fun ConfirmDialog(title: String, description: String, action: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun ConfirmDialog(title: String, description: String, action: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(onDismissRequest = onDismiss, title = { Text(title) }, text = { Text(description) },
         confirmButton = { CatalogButton(action, onClick = onConfirm) },
         dismissButton = { SecondaryButton("Отмена", onClick = onDismiss) },
@@ -642,7 +731,7 @@ private fun CatalogButton(label: String, icon: LibraryIcon? = null, enabled: Boo
 }
 
 @Composable
-private fun SecondaryButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun SecondaryButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     Button(onClick, enabled = enabled, interactionSource = interaction,
@@ -675,7 +764,7 @@ private fun Modifier.focusRing(radius: Dp = 16.dp): Modifier {
 }
 
 @Composable
-private fun Notice(text: String, loading: Boolean = false, error: Boolean = false) {
+internal fun Notice(text: String, loading: Boolean = false, error: Boolean = false) {
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), color = if (error) LibraryDesign.errorContainer else LibraryDesign.control) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)

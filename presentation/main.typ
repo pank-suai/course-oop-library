@@ -1,97 +1,128 @@
 #import "lib/guap-template.typ": *
 #import "../docs/test-data.typ": test-count, core-test-count, app-test-count
 #show: presentation.with(
- title: [Библиотечная информационная система],
- subtitle: [Курсовой проект по ООП
-Панков Василий Дмитриевич, М412],
- author: ("Панков Василий Дмитриевич",),
+  title: [Разработка настольного приложения \
+    для организации взаимодействия объектов \
+    библиотечной информационной системы],
+  subtitle: [Объектно-ориентированное программирование \
+    Панков Василий Дмитриевич, М412 \
+    Руководитель: Е. О. Шумова],
+  author: ("Панков Василий Дмитриевич",),
+  year: 2026,
 )
-#let card(title, body) = block(width: 100%, fill: guap-blue.lighten(94%), radius: 8pt, inset: 10pt)[
- #text(size: 30pt, weight: "bold", fill: guap-dark-blue)[#title] #text(size: 28pt)[#body]
+
+#let figure-img(path, height) = align(center)[#image(path, width: 100%, height: height, fit: "contain")]
+#let screen(label, name, height: 2.45in) = align(center)[
+  #text(size: 28pt, weight: "bold", fill: guap-dark-blue, label)
+  #v(5pt)
+  #figure-img("screens/" + name + ".png", height)
 ]
-#let picture(path, height: 3in) = align(center)[#image(path, width: 100%, height: height, fit: "contain")]
-#slide(title: "Задача и цель")[
- #card([Задача библиотеки], [Знать, где находится издание, кому оно выдано и сколько экземпляров свободно.])
- #v(16pt)
- #card([Цель проекта], [Настольная программа для регистрации, поиска, выдачи и возврата изданий.])
+#let pair(a, b) = grid(columns: (1fr, 1fr), gutter: 20pt, a, b)
+#let strip(a, b, c) = grid(columns: (1fr, 1fr, 1fr), gutter: 18pt, a, b, c)
+#let entry(name, desc) = block(width: 100%, fill: guap-blue.lighten(94%), radius: 8pt, inset: 12pt)[
+  #set par(leading: 0.26em)
+  #text(size: 28pt, weight: "bold", fill: guap-dark-blue, name) \
+  #desc
 ]
-#slide(title: "Что делает программа")[
- #grid(columns: (1fr, 1fr), gutter: 12pt,
- card([Читатели], [Регистрация, поиск, защищённое удаление.]),
- card([Издания], [Книги и периодика, наличие и филиал.]),
- card([Выдачи], [Выбор участников, срок, возврат и история.]),
- card([Хранение], [Локальная база; сведения остаются после закрытия.]),
- )
+
+#slide(title: "Предметная область")[
+  #figure-img("diagrams/shumova-domain.svg", 2.75in)
+  #align(center)[Выдача связывает читателя с изданием и сохраняет историю.]
 ]
-#slide(title: "Иерархия объектов библиотеки")[
- #picture("diagrams/domain-final.svg", height: 3in)
+
+#slide(title: "Диаграмма классов: основной учёт")[
+  #figure-img("diagrams/shumova-entities.svg", 3.2in)
+  #align(center)[Читатель и издание связаны через записи о выдаче.]
 ]
-#slide(title: "Связь читателей и изданий")[
- #picture("diagrams/relations-final.svg", height: 1.5in)
- #v(8pt)
- #card([Многие ко многим], [У читателя несколько изданий; одно издание выдаётся разным читателям. Каждая выдача — отдельная запись.])
+
+#slide(title: "Диаграмма классов: справочники")[
+  #figure-img("diagrams/shumova-directory.svg", 2.95in)
+  #align(center)[Жанр, язык, серия и полка помогают отбирать издания.]
 ]
-#slide(title: "Поля и действия: пример читателя")[
- #grid(columns: (1fr, 1fr), gutter: 12pt,
- card([Reader — читатель], [Имя, год рождения, адрес, организация и идентификатор.]),
- card([Проверка значений], [Пустое имя или недопустимый год не сохраняются.]),
- card([Общие свойства], [Person объединяет читателя и библиотекаря.]),
- card([Ещё два класса], [Филиал (LibraryBranch) и выдача (Loan).]),
- )
+
+#slide(title: "Паттерны проектирования")[
+  #pair(
+    entry([Создание и правила], [Фабрика создаёт объекты. Стратегия задаёт сроки.]),
+    entry([Состояние и хранение], [Состояние отражает этап выдачи. Репозиторий отделяет базу.]),
+  )
+  #v(10pt)
+  #pair(
+    entry([Действия], [Фасад объединяет шаги выдачи и возврата.]),
+    entry([Экран], [MVVM: экран и состояние. Observer: обновление списков.]),
+  )
 ]
-#slide(title: "Как действие проходит через программу")[
- #grid(columns: (1fr, 1fr), gutter: 12pt,
- card([1. Экран], [Получает ввод, показывает списки и сообщения.]),
- card([2. Модель представления], [Проверяет форму и подготавливает состояние.]),
- card([3. Служба библиотеки], [Организует выдачу и проверяет правила.]),
- card([4. Хранение], [Согласованно изменяет записи SQLite через Room.]),
- )
+
+#slide(title: "Управляющие классы")[
+  #figure-img("diagrams/shumova-control.svg", 3.25in)
+  #align(center)[Справочники ведёт CatalogueDirectory.]
 ]
-#slide(title: "Создание объектов и правила")[
- #card([Фабрика (Factory)], [LibraryEntityFactory создаёт объекты и идентификаторы.])
- #v(12pt)
- #card([Стратегия (Strategy)], [LoanPolicy: книга — 21 день, периодика — 7; до пяти выдач.])
- #v(12pt)
- #card([Состояние (State)], [Выдано, просрочено, возвращено. Завершённую выдачу не возвращают повторно.])
+
+#slide(title: "Разработка интерфейса: основные разделы")[
+  #strip(screen([Читатели], "readers-empty"), screen([Издания], "publications-empty"), screen([Выдачи], "loans-empty"))
 ]
-#slide(title: "Разделение обязанностей")[
- #grid(columns: (1fr, 1fr), gutter: 14pt,
- card([Репозиторий (Repository)], [Чтение и сохранение отделены от экрана.]),
- card([Фасад (Facade)], [Одна команда выдачи объединяет внутренние шаги.]),
- card([MVVM], [Данные, управление состоянием и экран разделены.]),
- card([Наблюдатель (Observer)], [Изменения базы обновляют списки в окне.]),
- )
+
+#slide(title: "Разработка интерфейса: служебные разделы")[
+  #pair(screen([Справочники], "directory-empty"), screen([Настройки], "settings"))
 ]
-#slide(title: "Сохранение и защита данных")[
- #card([Выдача], [Новая запись и уменьшение остатка — одна транзакция.])
- #v(12pt)
- #card([Возврат], [Состояние и остаток обновляются вместе, ровно один раз.])
- #v(12pt)
- #card([История], [Связанного читателя или издание нельзя удалить.])
+
+#slide(title: "Разработка интерфейса: регистрация")[
+  #strip(screen([Читатель], "reader-form-empty"), screen([Книга], "book-form-empty"), screen([Периодика], "periodical-form-empty"))
 ]
-#slide(title: "Проверка регистрации читателя")[
- #picture("../docs/images/readers.png", height: 2.65in)
- #v(8pt)
- #text(size: 28pt)[Ошибочный год исправлен; запись сохранена и появилась в каталоге.]
+
+#slide(title: "Разработка интерфейса: выдача")[
+  #pair(
+    screen([Новая выдача], "loan-form-empty", height: 3.3in),
+    entry([До заполнения], [Читатель и издание не выбраны. По умолчанию стоит сегодняшняя дата. Кнопка выдачи недоступна.]),
+  )
 ]
-#slide(title: "Проверка каталога и учебных книг")[
- #picture("../docs/images/publications-with-covers.png", height: 2.65in)
- #v(8pt)
- #text(size: 28pt)[Кнопка добавила настоящие издания; обложки встроены, повторов нет.]
+
+#slide(title: "Программирование основных методов")[
+  #text(weight: "bold", fill: guap-dark-blue)[Алгоритм 1. Выдача]
+  + Проверить участников и дату; вычислить срок возврата.
+  + В транзакции проверить лимит и уменьшить свободный остаток.
+  + Записать выдачу. При отказе остаток и история не меняются.
+  #v(10pt)
+  #text(fill: guap-dark-blue)[LibraryDao.issueLoanAtomically]
 ]
-#slide(title: "Проверка возврата")[
- #picture("../docs/images/loans-returned.png", height: 2.65in)
- #v(8pt)
- #text(size: 28pt)[История сохранена. Кнопка возврата недоступна; свободный остаток восстановлен.]
+
+#slide(title: "Программирование основных методов")[
+  #text(weight: "bold", fill: guap-dark-blue)[Алгоритм 2. Возврат]
+  + Найти выдачу и проверить дату возврата.
+  + Если издание уже вернули, вернуть сохранённую запись без изменения остатка.
+  + Иначе в одной транзакции отметить возврат и восстановить один экземпляр.
+  #v(10pt)
+  #text(fill: guap-dark-blue)[LibraryDao.returnLoanAtomically]
 ]
-#slide(title: "Результаты тестирования")[
- #align(center)[#text(size: 36pt, weight: "bold", fill: guap-blue)[#test-count тестов · 0 ошибок · 0 пропусков]]
- #v(18pt)
- #grid(columns: (1fr, 1fr), gutter: 12pt,
- card([Основные правила], [#core-test-count тестов: объекты, база, выдача и возврат.]),
- card([Экран и действия], [#app-test-count тестов: формы, поиск, состояния и учебные данные.]),
- )
- #v(14pt)
- #text(size: 28pt)[Ограничения: локальная база, без сети и индивидуальных номеров экземпляров.]
+
+#slide(title: "Тестирование: рабочие каталоги")[
+  #strip(screen([Читатели], "readers"), screen([Издания], "publications-table-filtered"), screen([Выдачи], "loans-table-dated"))
+  #align(center)[Регистрация, фильтр по жанру и даты выдачи.]
 ]
+
+#slide(title: "Тестирование: заполненные формы")[
+  #strip(screen([Читатель], "reader-form-filled"), screen([Книга], "book-form"), screen([Периодика], "periodical-form-filled"))
+]
+
+#slide(title: "Тестирование: выдача и возврат")[
+  #pair(screen([Оформление выдачи], "loan-form"), screen([После возврата], "loans-returned"))
+  #align(center)[Выдача сохранилась, повторный возврат недоступен.]
+]
+
+#slide(title: "Тестирование: справочники и настройки")[
+  #pair(screen([Жанр связан с изданием], "catalogue-directory"), screen([Очистка подтверждена], "cleared-database"))
+  #align(center)[Служебные операции проверены на временной базе.]
+]
+
+#slide(title: "Тестирование: изменения и подтверждения")[
+  #strip(screen([Обложка из файла], "edit-book-cover"), screen([Удаление читателя], "confirm-reader"), screen([Очистка базы], "confirm-clear"))
+]
+
+#slide(title: "Тестирование: результаты")[
+  #align(center)[#text(size: 40pt, weight: "bold", fill: guap-blue)[#test-count тестов прошли]]
+  #v(15pt)
+  #pair(entry([Ядро: #core-test-count], [Правила, хранение и транзакции.]), entry([Приложение: #app-test-count], [Интерфейс, поиск, фильтры и даты.]))
+  #v(14pt)
+  #align(center)[Без ошибок и пропусков.]
+]
+
 #final-slide(contacts: [#text(size: 42pt, weight: "bold", fill: guap-red)[Спасибо за внимание]], qr-code: none)

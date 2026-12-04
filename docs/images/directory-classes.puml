@@ -1,0 +1,17 @@
+@startuml
+skinparam shadowing false
+hide empty members
+interface LibraryEntity
+interface Publication
+interface CatalogueTerm {
+  +name: String
+  +kind: TermKind
+}
+LibraryEntity <|-- Publication
+LibraryEntity <|-- CatalogueTerm
+Publication "0..*" -- "0..*" CatalogueTerm
+CatalogueTerm <|.. Genre
+CatalogueTerm <|.. Language
+CatalogueTerm <|.. Series
+CatalogueTerm <|.. Shelf
+@enduml

@@ -225,6 +225,9 @@ interface LibraryDao {
     @Query("DELETE FROM branches")
     suspend fun deleteAllBranches(): Int
 
+    @Query("DELETE FROM catalogue_terms")
+    suspend fun deleteTerms(): Int
+
     @Transaction
     suspend fun clearAllData(): ClearAllCounts {
         val counts = ClearAllCounts(countLoans(), countPublications(), countReaders(), countLibrarians(), countBranches())
@@ -234,7 +237,7 @@ interface LibraryDao {
         deleteAllReaders()
         deleteAllLibrarians()
         deleteAllBranches()
-        return counts
+        return counts.copy(terms = deleteTerms())
     }
 
     @Transaction

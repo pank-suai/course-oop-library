@@ -24,7 +24,8 @@ data class ClearAllResult(
     val readers: Int,
     val librarians: Int,
     val branches: Int,
+    val terms: Int = 0,
 ) {
     val totalDeleted: Int
-        get() = loans + publications + readers + librarians + branches
+        get() = loans + publications + readers + librarians + branches + terms
 }

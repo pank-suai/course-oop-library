@@ -1,0 +1,38 @@
+{
+  "teacher_task": 192210,
+  "slides_section_pages": {
+    "Разработка настольного приложения": 1,
+    "Предметная область": 2,
+    "Диаграмма классов": 3,
+    "Паттерны проектирования": 5,
+    "Управляющие классы": 6,
+    "Разработка интерфейса": 7,
+    "Программирование основных методов": 11,
+    "Тестирование": 13
+  },
+  "test_count": {
+    "core": 18,
+    "app": 62,
+    "total": 80
+  },
+  "production_listings": 33,
+  "code_characters_verified": 115655,
+  "interface_listing_page": 33,
+  "files": {
+    "slides": {
+      "path": "presentation/course-oop-library.pdf",
+      "pages": 19,
+      "sha256": "e34737463b2c77fc3602258d1185578047280c7d73cdb5ea7250acde29e379ad"
+    },
+    "report": {
+      "path": "docs/report.pdf",
+      "pages": 126,
+      "sha256": "a1519faab36941e88d702d7ac60028989d3e5f706188d7107bf025222dba99af"
+    },
+    "memo": {
+      "path": "prep/defense-notes.pdf",
+      "pages": 3,
+      "sha256": "794b201cb7698c34e035f0e2370338a7cf47e8602379d3085f8a3ffe3a9f266b"
+    }
+  }
+}

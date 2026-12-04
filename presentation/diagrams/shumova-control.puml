@@ -1,0 +1,38 @@
+@startuml
+top to bottom direction
+skinparam shadowing false
+skinparam backgroundColor transparent
+skinparam defaultFontName Arial
+skinparam defaultFontSize 20
+skinparam classAttributeIconSize 0
+skinparam nodesep 15
+skinparam ranksep 26
+hide empty members
+class ReadersViewModel {
+  add()
+  delete()
+}
+class PublicationsViewModel {
+  addBook()
+  addPeriodical()
+  delete()
+}
+class LoansViewModel {
+  issue()
+  returnLoan()
+}
+class AdministrationViewModel {
+  seedDemo()
+  clearAll()
+}
+interface LibraryService
+class RoomLibraryService
+class TestDataViewModel
+class TestDataSeeder
+ReadersViewModel --> LibraryService
+PublicationsViewModel --> LibraryService
+LoansViewModel --> LibraryService
+AdministrationViewModel --> LibraryService
+LibraryService <|.. RoomLibraryService
+TestDataViewModel --> TestDataSeeder
+@enduml

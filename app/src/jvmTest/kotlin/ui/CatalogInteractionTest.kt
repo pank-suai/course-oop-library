@@ -55,11 +55,52 @@ class CatalogInteractionTest {
         compose.onNodeWithText("Читателей пока нет").assertIsDisplayed()
     }
 
+    @Test fun `print list is disabled for empty catalogues`() {
+        compose.setContent { App(container) }
+        compose.onNodeWithText("Печать списка").assertIsNotEnabled()
+        tab("Издания")
+        compose.onNodeWithText("Печать списка").assertIsNotEnabled()
+        tab("Выдачи")
+        compose.onNodeWithText("Печать списка").assertIsNotEnabled()
+    }
+
+    @Test fun `printing sends only filtered books and a single selected loan`() = runBlocking {
+        container.service.seedDemo()
+        val sent = mutableListOf<CataloguePrint>()
+        compose.setContent { CompositionLocalProvider(LocalCataloguePrint provides { sent += it }) { App(container) } }
+        tab("Издания")
+        field("Поиск по названию или автору", "Библиотечное дело")
+        compose.waitUntil(5000) { compose.onAllNodesWithText("Библиотечное дело").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Печать списка").performClick()
+        compose.runOnIdle {
+            assertEquals("Каталог изданий", sent.single().title)
+            assertEquals(1, sent.single().entries.size)
+            assertTrue(sent.single().entries.single().startsWith("Библиотечное дело"))
+        }
+        compose.onNodeWithText("Печать карточки").performClick()
+        compose.runOnIdle { assertEquals("Карточка издания", sent.last().title) }
+        tab("Выдачи")
+        compose.onNodeWithText("Печать выдачи").performClick()
+        compose.runOnIdle {
+            assertEquals("Карточка выдачи", sent.last().title)
+            assertTrue(sent.last().entries.single().contains("Вернуть до:"))
+            assertTrue(sent.last().entries.single().contains("Возвращено:"))
+        }
+        snapshot("loan-print-actions")
+        Unit
+    }
+
     @Test fun `reader catalogue opens editor only after add action`() {
         compose.setContent { App(container) }
         compose.onNodeWithText("Новый читатель").assertDoesNotExist()
         compose.onNodeWithText("Добавить читателя").performClick()
         compose.onNodeWithText("Новый читатель").assertIsDisplayed()
+        snapshot("reader-form-empty", compose.onNode(isDialog()))
+        field("Полное имя", "Ирина Иванова")
+        field("Год рождения", "1997")
+        field("Адрес", "Санкт-Петербург")
+        field("Организация", "ГУАП")
+        snapshot("reader-form-filled", compose.onNode(isDialog()))
         compose.onNodeWithText("Отмена").performClick()
         compose.onNodeWithText("Новый читатель").assertDoesNotExist()
     }
@@ -120,6 +161,31 @@ class CatalogInteractionTest {
         compose.onNodeWithText(error).assertDoesNotExist()
     }
 
+    @Test fun `loan editor finds a reader by organization and a book by undashed ISBN`() = runBlocking {
+        container.repositories.branches.save(LibraryBranch("find-branch", "Учебный филиал", "Петербург"))
+        container.repositories.readers.save(Reader("find-reader", "Ирина Иванова", 1997, "Петербург", "ГУАП"))
+        container.repositories.readers.save(Reader("other-reader", "Пётр Петров", 1992, "Петербург", "Другая организация"))
+        container.repositories.publications.save(Book("find-book", "Учебная книга", "Автор", "Издательство", 2026, 2, 2, "find-branch", "978-5-00000-001-1"))
+        container.repositories.publications.save(Book("other-book", "Другая книга", "Другой автор", "Издательство", 2026, 1, 1, "find-branch", null))
+        compose.setContent { App(container) }
+        tab("Выдачи")
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Оформить выдачу") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Оформить выдачу").performClick()
+        compose.onNodeWithContentDescription("Поиск читателя").performTextInput("гуап")
+        compose.onNodeWithText("Выберите: читатель").performClick()
+        compose.onNodeWithText("Пётр Петров").assertDoesNotExist()
+        compose.onNodeWithText("Ирина Иванова").performClick()
+        compose.onNodeWithContentDescription("Поиск издания").performTextInput("9785000000011")
+        compose.onNodeWithText("Выберите: издание").performClick()
+        compose.onNodeWithText("Другая книга").assertDoesNotExist()
+        compose.onNodeWithText("Учебная книга").performClick()
+        compose.onNodeWithText("Выдать").assertIsEnabled()
+        compose.onNodeWithContentDescription("Поиск издания").performTextReplacement("нет такого издания")
+        compose.onNodeWithText("Учебная книга").assertIsDisplayed()
+        compose.onNodeWithText("Выдать").assertIsEnabled()
+        Unit
+    }
+
     @Test fun `wide reader editor places name and year on one row`() {
         compose.setContent { App(container) }
         compose.onNodeWithText("Добавить читателя").performClick()
@@ -158,6 +224,7 @@ class CatalogInteractionTest {
         snapshot("readers")
         compose.onNodeWithContentDescription("Удалить читателя Ирина Иванова").performClick()
         compose.onNodeWithText("Удалить читателя?").assertIsDisplayed()
+        snapshot("confirm-reader", compose.onNode(isDialog()))
         compose.onNodeWithText("Отмена").performClick()
         assertEquals(1, runBlocking { container.repositories.readers.readersOnce() }.size)
         compose.onNodeWithContentDescription("Удалить читателя Ирина Иванова").performClick()
@@ -173,6 +240,7 @@ class CatalogInteractionTest {
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Очистить данные"))
         compose.onNodeWithText("Очистить данные").performClick()
         compose.onNodeWithText("Очистить базу?").assertIsDisplayed()
+        snapshot("confirm-clear", compose.onNode(isDialog()))
         compose.onNodeWithText("Отмена").performClick()
         assertEquals(1, container.repositories.readers.readersOnce().size)
         compose.onNodeWithText("Очистить данные").performClick()
@@ -249,6 +317,7 @@ class CatalogInteractionTest {
         compose.onNodeWithContentDescription("Авторы").performTextReplacement("Новый автор")
         compose.onNodeWithText("Выбрать обложку").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Предпросмотр обложки").performScrollTo().assertIsDisplayed()
+        snapshot("edit-book-cover", compose.onNode(isDialog()))
         compose.onNodeWithText("Сохранить").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Обложка: Уже в каталоге").fetchSemanticsNodes().isNotEmpty() }
         val changed = container.repositories.publications.findById(book.id) as Book
@@ -268,6 +337,7 @@ class CatalogInteractionTest {
         compose.setContent { App(container) }
         tab("Издания")
         compose.onNodeWithText("Добавить издание").performClick()
+        snapshot("book-form-empty", compose.onNode(isDialog()))
         field("Название", "Основы объектно-ориентированного программирования и проектирования библиотечных систем")
         field("Авторы", "Иван Иванов")
         field("Издательство", "ГУАП")
@@ -282,6 +352,7 @@ class CatalogInteractionTest {
         assertEquals(1, container.repositories.publications.publicationsOnce().size)
         compose.onNodeWithText("Добавить издание").performClick()
         compose.onNodeWithText("Периодика").performClick()
+        snapshot("periodical-form-empty", compose.onNode(isDialog()))
         field("Название", "Учебная периодика")
         field("Редакторы", "Иван Иванов")
         field("Издательство", "ГУАП")
@@ -290,6 +361,7 @@ class CatalogInteractionTest {
         compose.onNodeWithContentDescription("Номер выпуска").performTextReplacement("3")
         compose.onNodeWithText("Выберите: филиал").performScrollTo().assertIsEnabled().performClick()
         compose.onNodeWithText("Учебный филиал").performClick()
+        snapshot("periodical-form-filled", compose.onNode(isDialog()))
         compose.onNodeWithText("Сохранить").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Новое издание").fetchSemanticsNodes().isEmpty() }
         assertEquals(2, container.repositories.publications.publicationsOnce().size)
@@ -302,8 +374,11 @@ class CatalogInteractionTest {
         tab("Выдачи")
         compose.onNodeWithText("Оформить выдачу").performClick()
         compose.onNodeWithText("Выдать").assertIsNotEnabled()
+        snapshot("loan-form-empty", compose.onNode(isDialog()))
+        field("Поиск читателя", "ГУАП")
         compose.onNodeWithText("Выберите: читатель").performClick()
         compose.onNodeWithText("Ирина Иванова").performClick()
+        field("Поиск издания", "периодика")
         compose.onNodeWithText("Выберите: издание").performClick()
         compose.onNodeWithText("Учебная периодика").performClick()
         snapshot("loan-form", compose.onNode(isDialog()))
@@ -381,6 +456,9 @@ class CatalogInteractionTest {
         compose.onNodeWithText("Добавить демоданные").assertIsDisplayed()
         listOf("Основные объекты", "Разделение обязанностей", "Данные на компьютере", "Архитектура").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
         snapshot("settings")
+        tab("Справочники")
+        compose.onNodeWithContentDescription("Название записи").assertIsDisplayed()
+        snapshot("directory-empty")
         assertTrue(runBlocking { container.repositories.readers.readersOnce().isEmpty() })
     }
 
@@ -404,6 +482,44 @@ class CatalogInteractionTest {
         compose.onNodeWithText("Сохранить").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
         assertEquals(mag.copy(issueNumber = 2, totalCopies = 5, availableCopies = 3), container.repositories.publications.findById("p"))
+    }
+
+    @Test fun `classification table filtering and dated loan work through visible controls`() = runBlocking {
+        container.service.seedDemo()
+        compose.setContent { App(container) }
+        tab("Справочники")
+        field("Название записи", "Фантастика")
+        compose.onNodeWithText("Добавить запись").performClick()
+        compose.onNodeWithText("Выберите: запись").performClick()
+        compose.onNodeWithText("Фантастика").performClick()
+        compose.onNodeWithText("Выберите: издание").performClick()
+        compose.onNodeWithText("Библиотечное дело").performClick()
+        compose.onNodeWithText("Привязать").performClick()
+        compose.onNodeWithText("Отвязать").assertIsDisplayed()
+        snapshot("catalogue-directory")
+        tab("Издания")
+        compose.onNodeWithText("Фильтры").performClick()
+        compose.onNodeWithText("Выберите: жанр").performClick()
+        compose.onNodeWithText("Фантастика").performClick()
+        compose.onNodeWithText("Фильтры").performClick()
+        compose.onNodeWithText("Таблица").performClick()
+        compose.onNodeWithText("Библиотечное дело").assertIsDisplayed()
+        snapshot("publications-table-filtered")
+        compose.onNodeWithText("Объектно-ориентированное программирование").assertDoesNotExist()
+        tab("Выдачи")
+        compose.onNodeWithText("Таблица").performClick()
+        compose.onNodeWithText("Дата выдачи").assertIsDisplayed()
+        compose.onNodeWithText("Оформить выдачу").performClick()
+        compose.onNodeWithText("Выберите: читатель").performClick(); compose.onNodeWithText("Алексей Петров").performClick()
+        compose.onNodeWithText("Выберите: издание").performClick(); compose.onNode(hasText("Библиотечное дело") and hasClickAction()).performClick()
+        val date = compose.onNodeWithContentDescription("Дата выдачи (дд.мм.гггг)"); date.performTextReplacement("31.02.2024")
+        compose.onNodeWithText("Выдать").performClick(); compose.onNodeWithText("Введите дату в формате дд.мм.гггг").performScrollTo().assertIsDisplayed()
+        date.performTextReplacement("01.02.2024"); compose.onNodeWithText("Вернуть до 08.02.2024").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Выдать").performClick()
+        compose.waitUntil(5000) { compose.onAllNodesWithText("01.02.2024").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(3000) { compose.onAllNodesWithText("Просрочено").fetchSemanticsNodes().size == 2 }
+        snapshot("loans-table-dated")
+        Unit
     }
 
     private fun field(label: String, value: String) = compose.onNodeWithContentDescription(label).performTextInput(value)

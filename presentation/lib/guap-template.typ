@@ -33,6 +33,7 @@
   title: [],
   subtitle: [],
   author: ("Автор", ),
+  year: auto,
   body
 ) = {
   set document(title: title, author: author)
@@ -73,10 +74,14 @@
     
   })[
 
+    #place(top + left, dy: 148pt)[
+      #rect(width: 100%, height: 263pt, fill: white.transparentize(8%))
+    ]
+
     // Заголовок
-    #place(top + left, dx: margin-x, dy: 38%)[
-      #block(width: 85%)[
-        #set text(fill: guap-blue, weight: "medium", size: 46pt)
+    #place(top + left, dx: margin-x, dy: 36%)[
+      #block(width: 89%)[
+        #set text(fill: guap-blue, weight: "medium", size: 36pt)
         #set par(leading: 0.35em)
         #title
       ]
@@ -93,7 +98,7 @@
 
     // Год
     #place(bottom + right, dx: -margin-x, dy: -margin-x)[
-      #text(fill: guap-red, size: 30pt, weight: "medium", [#datetime.today().year()])
+      #text(fill: guap-red, size: 30pt, weight: "medium", [#if year == auto { datetime.today().year() } else { year }])
     ]
   ]
 
@@ -132,7 +137,7 @@
     #if title != auto [
        #place(top + left, dx: 0pt, dy: -65pt)[
           #block(width: 100%)[
-             #text(fill: guap-blue, size: 34pt, weight: "bold", title)
+             #text(fill: guap-blue, size: 30pt, weight: "bold", title)
              #v(-12pt)
              #line(length: 100%, stroke: (paint: guap-blue, thickness: 1.5pt))
           ]
