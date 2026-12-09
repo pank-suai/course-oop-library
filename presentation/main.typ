@@ -25,10 +25,8 @@
   #desc
 ]
 
-#let pattern(name, key, height: 2.75in) = align(center)[
-  #text(size: 28pt, weight: "bold", fill: guap-dark-blue, name)
-  #v(10pt)
-  #figure-img("diagrams/slide-pattern-" + key + ".svg", height)
+#let pattern-slide(title, key) = slide(title: title)[
+  #figure-img("../docs/images/pattern_" + key + ".svg", 4.4in)
 ]
 
 #slide(title: "Предметная область")[
@@ -46,34 +44,19 @@
   #align(center)[Жанр, язык, серия и полка помогают отбирать издания.]
 ]
 
-#slide(title: "Паттерны проектирования: данные и экран")[
-  #pair(
-    pattern([Репозиторий], "repository"),
-    pattern([MVVM], "mvvm"),
-  )
-  #align(center)[Доступ к базе и управление экраном разделены.]
-]
+#pattern-slide("Репозиторий (Repository)", "repository")
 
-#slide(title: "Паттерны: правила и создание объектов")[
-  #pair(
-    pattern([Стратегия], "strategy"),
-    pattern([Фабрика], "factory"),
-  )
-  #align(center)[Стратегия задаёт срок, фабрика создаёт объект.]
-]
+#pattern-slide("Разделение данных и экрана (MVVM)", "mvvm")
 
-#slide(title: "Паттерны проектирования: изменения")[
-  #pair(
-    pattern([Наблюдатель], "observer"),
-    pattern([Состояние], "state"),
-  )
-  #align(center)[Список обновляется при изменении данных.]
-]
+#pattern-slide("Стратегия (Strategy)", "strategy")
 
-#slide(title: "Паттерны проектирования: фасад")[
-  #figure-img("diagrams/slide-pattern-facade.svg", 3.45in)
-  #align(center)[Вызов issueLoan запускает проверку и выдачу.]
-]
+#pattern-slide("Фабрика (Factory)", "factory")
+
+#pattern-slide("Наблюдатель (Observer)", "observer")
+
+#pattern-slide("Состояние (State)", "state")
+
+#pattern-slide("Фасад (Facade)", "facade")
 
 #slide(title: "Управляющие классы")[
   #figure-img("diagrams/shumova-control.svg", 3.25in)
