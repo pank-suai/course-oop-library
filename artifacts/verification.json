@@ -5,10 +5,10 @@
     "Предметная область": 2,
     "Диаграмма классов": 3,
     "Паттерны проектирования": 5,
-    "Управляющие классы": 6,
-    "Разработка интерфейса": 7,
-    "Программирование основных методов": 11,
-    "Тестирование": 13
+    "Управляющие классы": 9,
+    "Разработка интерфейса": 10,
+    "Программирование основных методов": 14,
+    "Тестирование": 16
   },
   "test_count": {
     "core": 18,
@@ -17,22 +17,28 @@
   },
   "production_listings": 33,
   "code_characters_verified": 115655,
-  "interface_listing_page": 33,
+  "interface_listing_page": 36,
   "files": {
     "slides": {
       "path": "presentation/course-oop-library.pdf",
-      "pages": 19,
-      "sha256": "e34737463b2c77fc3602258d1185578047280c7d73cdb5ea7250acde29e379ad"
+      "pages": 22,
+      "sha256": "75cbcce9b5e5357f5385d27815bff686ee53c7d3ec47fee7178ca73fdc35817a"
     },
     "report": {
       "path": "docs/report.pdf",
-      "pages": 126,
-      "sha256": "a1519faab36941e88d702d7ac60028989d3e5f706188d7107bf025222dba99af"
+      "pages": 147,
+      "sha256": "d60a9f63c0f6a28ee44a3ce9e3a913023369dfd6e0f574438e46caeca378efd9"
     },
     "memo": {
       "path": "prep/defense-notes.pdf",
       "pages": 3,
       "sha256": "794b201cb7698c34e035f0e2370338a7cf47e8602379d3085f8a3ffe3a9f266b"
     }
+  },
+  "publication": {
+    "new_build_run": false,
+    "new_test_run": false,
+    "independent_review": "waived_by_user",
+    "note": "Документы перенесены из последней отправленной версии. Повторные проверки при публикации не запускались; test_count относится к сохранённым результатам."
   }
 }

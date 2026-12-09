@@ -25,6 +25,12 @@
   #desc
 ]
 
+#let pattern(name, key, height: 2.75in) = align(center)[
+  #text(size: 28pt, weight: "bold", fill: guap-dark-blue, name)
+  #v(10pt)
+  #figure-img("diagrams/slide-pattern-" + key + ".svg", height)
+]
+
 #slide(title: "Предметная область")[
   #figure-img("diagrams/shumova-domain.svg", 2.75in)
   #align(center)[Выдача связывает читателя с изданием и сохраняет историю.]
@@ -40,16 +46,33 @@
   #align(center)[Жанр, язык, серия и полка помогают отбирать издания.]
 ]
 
-#slide(title: "Паттерны проектирования")[
+#slide(title: "Паттерны проектирования: данные и экран")[
   #pair(
-    entry([Создание и правила], [Фабрика создаёт объекты. Стратегия задаёт сроки.]),
-    entry([Состояние и хранение], [Состояние отражает этап выдачи. Репозиторий отделяет базу.]),
+    pattern([Репозиторий], "repository"),
+    pattern([MVVM], "mvvm"),
   )
-  #v(10pt)
+  #align(center)[Доступ к базе и управление экраном разделены.]
+]
+
+#slide(title: "Паттерны: правила и создание объектов")[
   #pair(
-    entry([Действия], [Фасад объединяет шаги выдачи и возврата.]),
-    entry([Экран], [MVVM: экран и состояние. Observer: обновление списков.]),
+    pattern([Стратегия], "strategy"),
+    pattern([Фабрика], "factory"),
   )
+  #align(center)[Стратегия задаёт срок, фабрика создаёт объект.]
+]
+
+#slide(title: "Паттерны проектирования: изменения")[
+  #pair(
+    pattern([Наблюдатель], "observer"),
+    pattern([Состояние], "state"),
+  )
+  #align(center)[Список обновляется при изменении данных.]
+]
+
+#slide(title: "Паттерны проектирования: фасад")[
+  #figure-img("diagrams/slide-pattern-facade.svg", 3.45in)
+  #align(center)[Вызов issueLoan запускает проверку и выдачу.]
 ]
 
 #slide(title: "Управляющие классы")[
@@ -94,11 +117,6 @@
   #text(fill: guap-dark-blue)[LibraryDao.returnLoanAtomically]
 ]
 
-#slide(title: "Тестирование: рабочие каталоги")[
-  #strip(screen([Читатели], "readers"), screen([Издания], "publications-table-filtered"), screen([Выдачи], "loans-table-dated"))
-  #align(center)[Регистрация, фильтр по жанру и даты выдачи.]
-]
-
 #slide(title: "Тестирование: заполненные формы")[
   #strip(screen([Читатель], "reader-form-filled"), screen([Книга], "book-form"), screen([Периодика], "periodical-form-filled"))
 ]
@@ -108,13 +126,18 @@
   #align(center)[Выдача сохранилась, повторный возврат недоступен.]
 ]
 
-#slide(title: "Тестирование: справочники и настройки")[
-  #pair(screen([Жанр связан с изданием], "catalogue-directory"), screen([Очистка подтверждена], "cleared-database"))
-  #align(center)[Служебные операции проверены на временной базе.]
+#slide(title: "Тестирование: рабочие каталоги")[
+  #strip(screen([Читатели], "readers"), screen([Издания], "publications-table-filtered"), screen([Выдачи], "loans-table-dated"))
+  #align(center)[Регистрация, фильтр по жанру и даты выдачи.]
 ]
 
 #slide(title: "Тестирование: изменения и подтверждения")[
   #strip(screen([Обложка из файла], "edit-book-cover"), screen([Удаление читателя], "confirm-reader"), screen([Очистка базы], "confirm-clear"))
+]
+
+#slide(title: "Тестирование: справочники и настройки")[
+  #pair(screen([Жанр связан с изданием], "catalogue-directory"), screen([Очистка подтверждена], "cleared-database"))
+  #align(center)[Служебные операции проверены на временной базе.]
 ]
 
 #slide(title: "Тестирование: результаты")[

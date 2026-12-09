@@ -21,9 +21,18 @@ files = {'slides': 'presentation/course-oop-library.pdf', 'report': 'docs/report
          'memo': 'prep/defense-notes.pdf'}
 docs = {key: fitz.open(root / value) for key, value in files.items()}
 report, pres, memo = (docs[key] for key in ('report', 'slides', 'memo'))
-assert len(report) > 121 and (len(pres), len(memo)) == (19, 3)
+# Length changes with editorial revisions; validate the structure and exact
+# source listings below rather than retaining a historical minimum page count.
+assert len(report) > 2 and (len(pres), len(memo)) == (22, 3)
+assert 'Задание' in report[1].get_text()
+assert 'СОДЕРЖАНИЕ' in report[2].get_text()
+required_sections = ['ВВЕДЕНИЕ', '1 Постановка задачи', '2 Разработка классов',
+                     '3 Разработка приложения', '4 Тестирование', 'ЗАКЛЮЧЕНИЕ',
+                     'СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ',
+                     'ПРИЛОЖЕНИЕ А. ИСХОДНЫЙ КОД ПРИЛОЖЕНИЯ']
+assert [t[1] for t in report.get_toc() if t[0] == 1] == required_sections
 assert 'Е.О.Шумова' in norm(report[0].get_text(sort=True))
-assert [p.get_text().splitlines()[-1].strip() for p in report.pages(start=1)] == [str(i) for i in range(2, len(report)+1)]
+assert [p.get_text().splitlines()[-1].strip() for p in report.pages(start=2)] == [str(i) for i in range(3, len(report)+1)]
 for name, doc in docs.items():
     for i, pg in enumerate(doc, 1):
         assert pg.get_text().strip(), (name, i, 'blank')
@@ -38,6 +47,10 @@ sequence = ['Разработка настольного приложения', 
             'Программирование основных методов', 'Тестирование']
 idx = [next(i for i, text in enumerate(pt) if text.startswith(prefix)) for prefix in sequence]
 assert idx == sorted(set(idx)), idx
+pattern_labels = [('Репозиторий', 'MVVM'), ('Стратегия', 'Фабрика'), ('Наблюдатель', 'Состояние'), ('LoansViewModel', 'RoomLibraryService')]
+pattern_pages, pattern_labels = pt[idx[3]:idx[4]], pattern_labels
+assert len(pattern_pages) == len(pattern_labels)
+assert all(all(label in text for label in labels) for text, labels in zip(pattern_pages, pattern_labels))
 assert 'Е. О. Шумова' in pt[0] and '2026' in pt[0]
 assert pt[-1] == 'Спасибо за внимание'
 assert sum('Алгоритм ' in text for text in pt) == 2

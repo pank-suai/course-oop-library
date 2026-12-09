@@ -8,7 +8,7 @@ skinparam classAttributeIconSize 0
 skinparam nodesep 15
 skinparam ranksep 26
 hide empty members
-class ReadersViewModel {
+class ReadersViewModel { 
   add()
   delete()
 }

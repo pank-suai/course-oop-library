@@ -83,12 +83,12 @@ java -version
 
 ## Документы
 
-- [Пояснительная записка](docs/report.pdf): 126 страниц с титульным листом, без листа задания; 16 источников и полные листинги 33 производственных файлов. Снимок печатной карточки выдачи приведён на странице 41.
+- [Пояснительная записка](docs/report.pdf): 147 страниц с титульным листом и листом задания; 16 источников и полные листинги 33 производственных файлов. В главе 4 находятся 27 снимков всех пяти разделов приложения, форм и результатов действий.
 - [Образец печати: карточка выдачи](docs/print-example.pdf): одна страница А4.
-- [Презентация](presentation/course-oop-library.pdf): 19 слайдов. Порядок разделов соответствует шаблону преподавателя в задании 192210, оформление — Typst/Polylux ГУАП.
+- [Презентация](presentation/course-oop-library.pdf): 22 слайда, включая диаграммы всех рассмотренных паттернов. Оформление — Typst/Polylux ГУАП.
 - [Памятка](prep/defense-notes.pdf): 3 страницы; не часть сдаваемой записки.
 
-Подписанное задание добавляется отдельно. Поля оценки, подписей и дат на титуле не заполнялись. В личный кабинет работа не отправлялась.
+Лист задания включён после титульного листа. Неизвестные даты, подписи и оценка оставлены пустыми. В личный кабинет работа не отправлялась. Эта версия загружена по просьбе пользователя без повторного запуска сборки, тестов и независимого ревью.
 
 ## Тесты и сборка
 
@@ -98,12 +98,14 @@ java -version
 ./gradlew :app:createDistributable --no-daemon
 ```
 
-В Windows замени `./gradlew` на `.\gradlew.bat`. Установочные пакеты создаются на соответствующей ОС (`:app:packageDmg`, `:app:packageMsi`, `:app:packageDeb`). Готовый комплект содержит сборку для macOS на Apple Silicon.
+В Windows замени `./gradlew` на `.\gradlew.bat`. Установочные пакеты создаются на соответствующей ОС (`:app:packageDmg`, `:app:packageMsi`, `:app:packageDeb`). В репозитории размещены исходники, а не готовые установочные пакеты.
 
 При установленном Typst документы можно собрать из корня:
 
 ```sh
-python3 scripts/build_titled_report.py  # Нужен PyMuPDF (fitz)
+python3 -m pip install PyMuPDF Pillow
+typst compile --root . docs/taskpage.typ docs/taskpage.pdf
+python3 scripts/build_titled_report.py
 typst compile --root . presentation/main.typ presentation/course-oop-library.pdf
 typst compile --root . prep/index.typ prep/defense-notes.pdf
 ```

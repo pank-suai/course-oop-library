@@ -1,0 +1,25 @@
+@startuml
+skinparam backgroundColor transparent
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 34
+skinparam classFontSize 34
+skinparam classStereotypeFontSize 34
+skinparam classAttributeFontSize 34
+skinparam classAttributeIconSize 0
+skinparam ClassBackgroundColor #E9F4FB
+skinparam ClassBorderColor #005AAA
+skinparam ArrowColor #1B3F95
+skinparam StateFontSize 34
+skinparam StateBackgroundColor #E9F4FB
+skinparam StateBorderColor #005AAA
+skinparam ranksep 24
+skinparam nodesep 25
+hide circle
+hide empty members
+rectangle "ReaderRepository" as repo
+rectangle "ReadersViewModel" as vm
+rectangle "ReadersPane" as screen
+repo -down-> vm
+vm -down-> screen
+@enduml

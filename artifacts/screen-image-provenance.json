@@ -1,0 +1,112 @@
+[
+  {
+    "image": "reader-form-empty",
+    "source": "presentation/screens/reader-form-empty.png",
+    "sha256": "14fbd7fe214f2bf012e2ba6814f760de12460db2802f9f48b6fbc82d04587ec8",
+    "size": [
+      592,
+      415
+    ]
+  },
+  {
+    "image": "reader-form-filled",
+    "source": "presentation/screens/reader-form-filled.png",
+    "sha256": "50fae03098fefebff543ac0b4ed56faf39489b416d068e80d215dbfedcdd79d3",
+    "size": [
+      592,
+      412
+    ]
+  },
+  {
+    "image": "book-form-empty",
+    "source": "presentation/screens/book-form-empty.png",
+    "sha256": "ede0c5fa957437885da7107a7210fde1fddaad38e00f0faa0bfd366527355493",
+    "size": [
+      592,
+      714
+    ]
+  },
+  {
+    "image": "book-form",
+    "source": "presentation/screens/book-form.png",
+    "sha256": "352e24397da3cb55c45c9922a4b8fb66b1207f17de6607a4b33a62291a2d6ee4",
+    "size": [
+      592,
+      714
+    ]
+  },
+  {
+    "image": "periodical-form-empty",
+    "source": "presentation/screens/periodical-form-empty.png",
+    "sha256": "7130c99e97039e242de55e733d43ee34f88c9c36418cb6ac137ab92dcc5a7db4",
+    "size": [
+      592,
+      637
+    ]
+  },
+  {
+    "image": "periodical-form-filled",
+    "source": "presentation/screens/periodical-form-filled.png",
+    "sha256": "7e0577a532dc9bdcb0a562dc0ca83876cae9ab05cd9ff3d074b7906aac379b68",
+    "size": [
+      592,
+      633
+    ]
+  },
+  {
+    "image": "loan-form-empty",
+    "source": "presentation/screens/loan-form-empty.png",
+    "sha256": "8bc2adefc98f46098e9a694ed2c803f19c96483fb5a7f7b6a1fb1838302c3749",
+    "size": [
+      592,
+      580
+    ]
+  },
+  {
+    "image": "loan-form",
+    "source": "presentation/screens/loan-form.png",
+    "sha256": "5e205027c400bd3716968c607fb1604d6fc9a02848293afc0344d788fc6a7fa2",
+    "size": [
+      592,
+      667
+    ]
+  },
+  {
+    "image": "confirm-reader",
+    "source": "presentation/screens/confirm-reader.png",
+    "sha256": "1a0ba205b315ec6c08df4334e282edd808d495401dadce671e771e583442ca73",
+    "size": [
+      572,
+      230
+    ]
+  },
+  {
+    "image": "confirm-clear",
+    "source": "presentation/screens/confirm-clear.png",
+    "sha256": "ca9fb6598eb22661af1158f53f76e6c9413f2e0b6022ffa9c89e0838d9051c77",
+    "size": [
+      572,
+      230
+    ]
+  },
+  {
+    "image": "edit-book-cover",
+    "source": "presentation/screens/edit-book-cover.png",
+    "sha256": "7c50436a47248788c4b316db070e0e6b5d6f9463bd442a5623ca99aee66fe181",
+    "size": [
+      592,
+      714
+    ]
+  },
+  {
+    "image": "reader-error",
+    "source": "docs/images/reader-error.png",
+    "crop": [
+      216,
+      144,
+      808,
+      624
+    ],
+    "sha256": "47c0231ce66768abded5d526993368e24c00585f3403db77e3a3b2f09dcfb048"
+  }
+]
